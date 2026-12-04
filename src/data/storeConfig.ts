@@ -15,7 +15,8 @@ export const STORE_CONFIG = {
   instagramHandle: '@by_daisy08',
   instagramUrl: 'https://www.instagram.com/by_daisy08',
   facebookUrl: 'https://www.facebook.com/share/1DtRwjDa5d/',
-  email: 'contact@daisy-accessories.example',
+  /** Laissez vide pour masquer l'e-mail dans le pied de page */
+  email: '',
   city: 'Tunisie • Livraison partout',
   currency: 'DT',
   deliveryFeeTnd: 7,

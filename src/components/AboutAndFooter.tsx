@@ -105,13 +105,15 @@ export function AboutAndFooter({ onOpenEditor }: AboutAndFooterProps) {
                 <ExternalLink className="h-4 w-4 text-[#1877F2]" />
                 <span>Facebook : Daisy Accessories</span>
               </a>
-              <a
-                href={`mailto:${STORE_CONFIG.email}`}
-                className="flex items-center gap-2 hover:text-[#B85032]"
-              >
-                <Mail className="h-4 w-4 text-[#8C6D5D]" />
-                <span>{STORE_CONFIG.email}</span>
-              </a>
+              {STORE_CONFIG.email && (
+                <a
+                  href={`mailto:${STORE_CONFIG.email}`}
+                  className="flex items-center gap-2 hover:text-[#B85032]"
+                >
+                  <Mail className="h-4 w-4 text-[#8C6D5D]" />
+                  <span>{STORE_CONFIG.email}</span>
+                </a>
+              )}
             </div>
 
             <div className="flex flex-col items-start justify-between gap-4 md:items-end">
