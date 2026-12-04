@@ -9,8 +9,11 @@ import { PanierDrawer, type CartItem } from './components/PanierDrawer';
 import { WelcomeModal } from './components/WelcomeModal';
 import {
   INITIAL_PRODUCTS,
+  normalizeProduct,
+  normalizeProducts,
   type OrderRecord,
   type ProductItem,
+  type ProductSize,
   type VisitorEntry,
 } from './data/products';
 import { grantEditorAccess, hasEditorAccess, revokeEditorAccess } from './lib/editorAccess';
@@ -32,11 +35,26 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+/** Rend les paniers enregistrés compatibles avec les tailles et les nouveaux prix. */
+function normalizeCart(items: CartItem[]): CartItem[] {
+  return items
+    .filter((entry) => entry && entry.product)
+    .map((entry) => ({
+      key: entry.key ?? `${entry.product.id}::base`,
+      product: normalizeProduct(entry.product),
+      quantity: Math.max(1, Number(entry.quantity) || 1),
+      sizeLabel: entry.sizeLabel,
+      unitPriceTnd: Math.max(1, Number(entry.unitPriceTnd) || entry.product.priceTnd || 1),
+    }));
+}
+
 export function App() {
   const [products, setProducts] = useState<ProductItem[]>(() =>
-    readStorage(STORAGE_KEYS.products, INITIAL_PRODUCTS),
+    normalizeProducts(readStorage(STORAGE_KEYS.products, INITIAL_PRODUCTS)),
   );
-  const [cart, setCart] = useState<CartItem[]>(() => readStorage(STORAGE_KEYS.cart, []));
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    normalizeCart(readStorage<CartItem[]>(STORAGE_KEYS.cart, [])),
+  );
   const [visitors, setVisitors] = useState<VisitorEntry[]>(() =>
     readStorage(STORAGE_KEYS.visitors, []),
   );
@@ -101,31 +119,40 @@ export function App() {
     ]);
   };
 
-  const handleAddToCart = (product: ProductItem) => {
+  const handleAddToCart = (product: ProductItem, size?: ProductSize) => {
+    const key = `${product.id}::${size?.id ?? 'base'}`;
+    const unitPriceTnd = size?.priceTnd ?? product.priceTnd;
     setCart((prev) => {
-      const existing = prev.find((i) => i.product.id === product.id);
+      const existing = prev.find((i) => i.key === key);
       if (existing) {
         return prev.map((i) =>
-          i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i,
+          i.key === key ? { ...i, quantity: i.quantity + 1 } : i,
         );
       }
-      return [...prev, { product, quantity: 1 }];
+      return [
+        ...prev,
+        {
+          key,
+          product,
+          quantity: 1,
+          sizeLabel: size ? size.label.trim() || 'Taille' : undefined,
+          unitPriceTnd,
+        },
+      ];
     });
     setIsCartOpen(true);
   };
 
-  const handleUpdateQty = (productId: string, delta: number) => {
+  const handleUpdateQty = (itemKey: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((i) =>
-          i.product.id === productId ? { ...i, quantity: i.quantity + delta } : i,
-        )
+        .map((i) => (i.key === itemKey ? { ...i, quantity: i.quantity + delta } : i))
         .filter((i) => i.quantity > 0),
     );
   };
 
-  const handleRemoveItem = (productId: string) => {
-    setCart((prev) => prev.filter((i) => i.product.id !== productId));
+  const handleRemoveItem = (itemKey: string) => {
+    setCart((prev) => prev.filter((i) => i.key !== itemKey));
   };
 
   const handleOrderSubmitted = (order: OrderRecord) => {
@@ -144,7 +171,7 @@ export function App() {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotalTnd = cart.reduce(
-    (sum, item) => sum + item.product.priceTnd * item.quantity,
+    (sum, item) => sum + item.unitPriceTnd * item.quantity,
     0,
   );
 

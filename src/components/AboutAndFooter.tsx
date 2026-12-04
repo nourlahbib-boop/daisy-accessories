@@ -85,7 +85,7 @@ export function AboutAndFooter({ onOpenEditor }: AboutAndFooterProps) {
                 className="flex items-center gap-2 hover:text-[#B85032]"
               >
                 <MessageCircle className="h-4 w-4 text-[#6B7B5C]" />
-                <span>WhatsApp : +{STORE_CONFIG.whatsappNumber}</span>
+                <span>WhatsApp : {STORE_CONFIG.whatsappDisplay}</span>
               </a>
               <a
                 href={STORE_CONFIG.instagramUrl}
@@ -95,6 +95,15 @@ export function AboutAndFooter({ onOpenEditor }: AboutAndFooterProps) {
               >
                 <ExternalLink className="h-4 w-4 text-[#B85032]" />
                 <span>Instagram : {STORE_CONFIG.instagramHandle}</span>
+              </a>
+              <a
+                href={STORE_CONFIG.facebookUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 hover:text-[#B85032]"
+              >
+                <ExternalLink className="h-4 w-4 text-[#1877F2]" />
+                <span>Facebook : Daisy Accessories</span>
               </a>
               <a
                 href={`mailto:${STORE_CONFIG.email}`}

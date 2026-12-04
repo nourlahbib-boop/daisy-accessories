@@ -4,8 +4,12 @@ import type { OrderRecord, ProductItem } from '../data/products';
 import { STORE_CONFIG } from '../data/storeConfig';
 
 export interface CartItem {
+  /** Identifiant unique de la ligne : article + taille choisie */
+  key: string;
   product: ProductItem;
   quantity: number;
+  sizeLabel?: string;
+  unitPriceTnd: number;
 }
 
 interface PanierDrawerProps {
@@ -13,8 +17,8 @@ interface PanierDrawerProps {
   items: CartItem[];
   defaultFullName: string;
   onClose: () => void;
-  onUpdateQty: (productId: string, delta: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQty: (itemKey: string, delta: number) => void;
+  onRemoveItem: (itemKey: string) => void;
   onOrderSubmitted: (order: OrderRecord) => void;
 }
 
@@ -37,7 +41,7 @@ export function PanierDrawer({
 
   if (!isOpen) return null;
 
-  const subtotal = items.reduce((sum, entry) => sum + entry.product.priceTnd * entry.quantity, 0);
+  const subtotal = items.reduce((sum, entry) => sum + entry.unitPriceTnd * entry.quantity, 0);
   const deliveryFee =
     items.length === 0 || subtotal >= STORE_CONFIG.freeDeliveryThresholdTnd
       ? 0
@@ -45,10 +49,10 @@ export function PanierDrawer({
   const total = subtotal + deliveryFee;
 
   const buildOrderText = () => {
-    const lines = items.map(
-      (i) =>
-        `• ${i.product.name} × ${i.quantity} = ${i.product.priceTnd * i.quantity} ${STORE_CONFIG.currency}`,
-    );
+    const lines = items.map((i) => {
+      const size = i.sizeLabel ? ` — ${i.sizeLabel}` : '';
+      return `• ${i.product.name}${size} × ${i.quantity} = ${i.unitPriceTnd * i.quantity} ${STORE_CONFIG.currency}`;
+    });
     return [
       `🌸 NOUVELLE COMMANDE — ${STORE_CONFIG.brandName}`,
       `────────────────────────`,
@@ -70,7 +74,7 @@ export function PanierDrawer({
 
   const recordOrder = () => {
     const summary = items
-      .map((i) => `${i.product.name} (x${i.quantity})`)
+      .map((i) => `${i.product.name}${i.sizeLabel ? ` (${i.sizeLabel})` : ''} (x${i.quantity})`)
       .join(', ');
     onOrderSubmitted({
       id: `ord-${Date.now()}`,
@@ -138,16 +142,17 @@ export function PanierDrawer({
                 Votre panier est vide 🌸
               </p>
               <p className="mt-2 text-sm text-[#6B5A50]">
-                Ajoutez un sac traditionnel, un sac en crochet ou un joli accessoire pour commencer.
+                Ajoutez un couffin, un sac en crochet, une sebha en ambre ou un joli accessoire pour
+                commencer.
               </p>
             </div>
           ) : (
             <>
               {/* Cart items list */}
               <div className="space-y-3">
-                {items.map(({ product, quantity }) => (
+                {items.map(({ key, product, quantity, sizeLabel, unitPriceTnd }) => (
                   <div
-                    key={product.id}
+                    key={key}
                     className="flex items-center gap-3 rounded-2xl border border-[#E7DDD1] bg-white p-3"
                   >
                     <img
@@ -159,16 +164,21 @@ export function PanierDrawer({
                       <h3 className="truncate font-serif text-lg font-bold text-[#241E1C]">
                         {product.name}
                       </h3>
+                      {sizeLabel && (
+                        <p className="text-[11px] font-semibold text-[#6B7B5C]">
+                          Taille : {sizeLabel}
+                        </p>
+                      )}
                       <p className="text-xs font-semibold text-[#B85032]">
-                        {product.priceTnd} {STORE_CONFIG.currency} × {quantity} ={' '}
+                        {unitPriceTnd} {STORE_CONFIG.currency} × {quantity} ={' '}
                         <strong>
-                          {product.priceTnd * quantity} {STORE_CONFIG.currency}
+                          {unitPriceTnd * quantity} {STORE_CONFIG.currency}
                         </strong>
                       </p>
                       <div className="mt-2 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onUpdateQty(product.id, -1)}
+                          onClick={() => onUpdateQty(key, -1)}
                           aria-label="Diminuer la quantité"
                           className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] text-[#4A3B34] hover:border-[#B85032]"
                         >
@@ -177,7 +187,7 @@ export function PanierDrawer({
                         <span className="w-5 text-center text-xs font-bold">{quantity}</span>
                         <button
                           type="button"
-                          onClick={() => onUpdateQty(product.id, 1)}
+                          onClick={() => onUpdateQty(key, 1)}
                           aria-label="Augmenter la quantité"
                           className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] text-[#4A3B34] hover:border-[#B85032]"
                         >
@@ -188,7 +198,7 @@ export function PanierDrawer({
 
                     <button
                       type="button"
-                      onClick={() => onRemoveItem(product.id)}
+                      onClick={() => onRemoveItem(key)}
                       aria-label={`Supprimer ${product.name}`}
                       className="rounded-full p-2 text-[#9B877A] hover:bg-[#FAF6F0] hover:text-[#B85032]"
                     >

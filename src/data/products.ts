@@ -1,18 +1,30 @@
 export type ProductCategory =
-  | 'Sacs Traditionnels'
+  | 'Couffins'
   | 'Sacs en Crochet'
-  | 'Accessoires Traditionnels'
-  | 'Accessoires Modernes';
+  | 'Accessoires'
+  | 'Portes-clés'
+  | 'Sebha Ambre'
+  | 'Machmoum Ambre';
+
+export interface ProductSize {
+  id: string;
+  /** Ex. « 25 × 18 cm » */
+  label: string;
+  priceTnd: number;
+}
 
 export interface ProductItem {
   id: string;
   name: string;
   category: ProductCategory;
+  /** Prix de base (utilisé si l'article n'a pas de tailles) */
   priceTnd: number;
   description: string;
   badge?: string;
   image: string;
   inStock: boolean;
+  /** Tailles disponibles, chacune avec son propre prix (ex. couffins) */
+  sizes?: ProductSize[];
 }
 
 export interface VisitorEntry {
@@ -37,36 +49,59 @@ export interface OrderRecord {
 }
 
 export const CATEGORIES: readonly ProductCategory[] = [
-  'Sacs Traditionnels',
+  'Couffins',
   'Sacs en Crochet',
-  'Accessoires Traditionnels',
-  'Accessoires Modernes',
+  'Accessoires',
+  'Portes-clés',
+  'Sebha Ambre',
+  'Machmoum Ambre',
 ];
 
 const img = (file: string) => `${import.meta.env.BASE_URL}images/${file}`;
+
+/** Les trois tailles de couffin demandées par l'atelier. */
+export const COUFFIN_SIZE_LABELS = ['20 × 15 cm', '25 × 18 cm', '30 × 20 cm'] as const;
+
+export function defaultCouffinSizes(basePrice: number): ProductSize[] {
+  return COUFFIN_SIZE_LABELS.map((label, index) => ({
+    id: `size-${index + 1}`,
+    label,
+    priceTnd: basePrice + index * 15,
+  }));
+}
 
 export const INITIAL_PRODUCTS: ProductItem[] = [
   {
     id: 'prod-1',
     name: 'Couffin Kairouan Terracotta',
-    category: 'Sacs Traditionnels',
-    priceTnd: 78,
+    category: 'Couffins',
+    priceTnd: 65,
     badge: 'Best-seller',
     description:
-      'Panier traditionnel tressé à la main en feuilles de palmier naturelles avec anses en cuir terracotta et motifs tissés.',
+      'Panier traditionnel tressé à la main en feuilles de palmier naturelles avec anses en cuir terracotta et motifs tissés. Disponible en trois tailles.',
     image: img('sac-traditionnel.jpg'),
     inStock: true,
+    sizes: [
+      { id: 'size-1', label: '20 × 15 cm', priceTnd: 65 },
+      { id: 'size-2', label: '25 × 18 cm', priceTnd: 80 },
+      { id: 'size-3', label: '30 × 20 cm', priceTnd: 95 },
+    ],
   },
   {
     id: 'prod-2',
     name: 'Cabas Berbère Soleil',
-    category: 'Sacs Traditionnels',
-    priceTnd: 85,
+    category: 'Couffins',
+    priceTnd: 70,
     badge: 'Fait main',
     description:
-      'Grand sac artisanal léger et solide, idéal pour la plage, les sorties d’été ou le marché avec finitions cousues main.',
+      'Grand sac artisanal léger et solide, idéal pour la plage, les sorties d’été ou le marché avec finitions cousues main. Trois tailles au choix.',
     image: img('sac-traditionnel.jpg'),
     inStock: true,
+    sizes: [
+      { id: 'size-1', label: '20 × 15 cm', priceTnd: 70 },
+      { id: 'size-2', label: '25 × 18 cm', priceTnd: 85 },
+      { id: 'size-3', label: '30 × 20 cm', priceTnd: 100 },
+    ],
   },
   {
     id: 'prod-3',
@@ -93,7 +128,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
   {
     id: 'prod-5',
     name: 'Pochette Brodée Medina',
-    category: 'Accessoires Traditionnels',
+    category: 'Accessoires',
     priceTnd: 42,
     badge: 'Authentique',
     description:
@@ -104,7 +139,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
   {
     id: 'prod-6',
     name: 'Porte-Monnaie Pompons & Laiton',
-    category: 'Accessoires Traditionnels',
+    category: 'Accessoires',
     priceTnd: 26,
     badge: 'Idée cadeau',
     description:
@@ -115,7 +150,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
   {
     id: 'prod-7',
     name: 'Duo Pinces Marguerite Perle',
-    category: 'Accessoires Modernes',
+    category: 'Accessoires',
     priceTnd: 22,
     badge: 'Mignon ✨',
     description:
@@ -126,7 +161,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
   {
     id: 'prod-8',
     name: 'Bijou Téléphone & Bracelet Daisy',
-    category: 'Accessoires Modernes',
+    category: 'Accessoires',
     priceTnd: 29,
     badge: 'Tendance',
     description:
@@ -135,3 +170,50 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     inStock: true,
   },
 ];
+
+/** Anciennes catégories (avant la réorganisation de la boutique). */
+const LEGACY_CATEGORIES: Record<string, ProductCategory> = {
+  'Sacs Traditionnels': 'Couffins',
+  'Sacs en Crochet': 'Sacs en Crochet',
+  'Accessoires Traditionnels': 'Accessoires',
+  'Accessoires Modernes': 'Accessoires',
+};
+
+/** Garantit que le catalogue enregistré reste compatible avec les catégories actuelles. */
+export function normalizeProduct(product: ProductItem): ProductItem {
+  const legacy = LEGACY_CATEGORIES[product.category as string];
+  const category = CATEGORIES.includes(product.category)
+    ? product.category
+    : (legacy ?? 'Accessoires');
+  const sizes = Array.isArray(product.sizes)
+    ? product.sizes
+        .filter((size) => size && typeof size.label === 'string')
+        .map((size, index) => ({
+          id: size.id || `size-${index + 1}`,
+          label: size.label,
+          priceTnd: Math.max(1, Number(size.priceTnd) || 1),
+        }))
+    : undefined;
+
+  return {
+    ...product,
+    category,
+    priceTnd: Math.max(1, Number(product.priceTnd) || 1),
+    image: product.image || img('sac-traditionnel.jpg'),
+    inStock: product.inStock !== false,
+    description: product.description ?? '',
+    sizes:
+      Boolean(legacy) && category === 'Couffins' && (!sizes || sizes.length === 0)
+        ? defaultCouffinSizes(Math.max(1, Number(product.priceTnd) || 1))
+        : sizes,
+  };
+}
+
+export function normalizeProducts(products: ProductItem[]): ProductItem[] {
+  return products.map(normalizeProduct);
+}
+
+export function productMinPrice(product: ProductItem): number {
+  if (!product.sizes || product.sizes.length === 0) return product.priceTnd;
+  return Math.min(...product.sizes.map((size) => size.priceTnd));
+}

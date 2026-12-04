@@ -4,6 +4,7 @@ import {
   ImagePlus,
   Lock,
   PackagePlus,
+  Plus,
   RotateCcw,
   Upload,
   Users,
@@ -11,9 +12,11 @@ import {
 } from 'lucide-react';
 import {
   CATEGORIES,
+  defaultCouffinSizes,
   type OrderRecord,
   type ProductCategory,
   type ProductItem,
+  type ProductSize,
   type VisitorEntry,
 } from '../data/products';
 import { STORE_CONFIG } from '../data/storeConfig';
@@ -60,6 +63,7 @@ export function AtelierEditorModal({
   const [newBadge, setNewBadge] = useState('Nouveau 🌸');
   const [newDesc, setNewDesc] = useState('');
   const [newImage, setNewImage] = useState(IMAGE_PRESETS[1].value);
+  const [newHasSizes, setNewHasSizes] = useState(true);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState('');
   const [notice, setNotice] = useState('');
@@ -79,10 +83,42 @@ export function AtelierEditorModal({
       description: newDesc.trim() || 'Création artisanale faite main par Besma Jerbi.',
       image: newImage.trim() || IMAGE_PRESETS[0].value,
       inStock: true,
+      sizes:
+        newCat === 'Couffins' && newHasSizes
+          ? defaultCouffinSizes(Math.max(1, Number(newPrice) || 1))
+          : undefined,
     });
     setNewName('');
     setNewDesc('');
     setNewImage(IMAGE_PRESETS[1].value);
+  };
+
+  const updateSize = (
+    item: ProductItem,
+    index: number,
+    patch: Partial<ProductSize>,
+  ) => {
+    const sizes = (item.sizes ?? []).map((size, i) =>
+      i === index ? { ...size, ...patch } : size,
+    );
+    onUpdateProduct({ ...item, sizes });
+  };
+
+  const addSize = (item: ProductItem) => {
+    onUpdateProduct({
+      ...item,
+      sizes: [
+        ...(item.sizes ?? []),
+        { id: `size-${Date.now()}`, label: '', priceTnd: item.priceTnd },
+      ],
+    });
+  };
+
+  const removeSize = (item: ProductItem, index: number) => {
+    onUpdateProduct({
+      ...item,
+      sizes: (item.sizes ?? []).filter((_, i) => i !== index),
+    });
   };
 
   const handlePhotoUpload = async (file: File | undefined, targetId: string) => {
@@ -320,6 +356,22 @@ export function AtelierEditorModal({
                   placeholder="Description de l'article..."
                   className="mt-3 w-full rounded-xl border border-[#DFD2C4] px-3 py-2 text-sm focus:border-[#B85032] focus:outline-none"
                 />
+
+                {newCat === 'Couffins' && (
+                  <label className="mt-3 flex items-start gap-2 rounded-xl bg-[#FAF6F0] px-3 py-2 text-xs text-[#5A4A42]">
+                    <input
+                      type="checkbox"
+                      checked={newHasSizes}
+                      onChange={(e) => setNewHasSizes(e.target.checked)}
+                      className="mt-0.5 accent-[#B85032]"
+                    />
+                    <span>
+                      Ajouter les 3 tailles de couffin (<strong>20 × 15</strong>,{' '}
+                      <strong>25 × 18</strong>, <strong>30 × 20 cm</strong>) — le prix saisi
+                      devient celui de la petite taille, +15 DT par taille suivante.
+                    </span>
+                  </label>
+                )}
                 <div className="mt-3 flex items-center justify-between">
                   <button
                     type="button"
@@ -382,7 +434,7 @@ export function AtelierEditorModal({
                       </div>
                       <div className="sm:col-span-2">
                         <label className="text-[10px] font-bold text-[#7D6A5E] uppercase">
-                          Prix ({STORE_CONFIG.currency})
+                          Prix de base ({STORE_CONFIG.currency})
                         </label>
                         <input
                           type="number"
@@ -497,6 +549,67 @@ export function AtelierEditorModal({
                         </p>
                       </div>
                     </div>
+
+                    <div className="mt-2.5 rounded-xl border border-[#F0E6DA] bg-white p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-[10px] font-bold text-[#7D6A5E] uppercase">
+                          Tailles &amp; prix
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => addSize(item)}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#DFD2C4] px-2.5 py-1 text-[11px] font-semibold text-[#B85032] hover:border-[#B85032]"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Ajouter une taille
+                        </button>
+                      </div>
+
+                      {item.sizes && item.sizes.length > 0 ? (
+                        <div className="mt-2 space-y-1.5">
+                          {item.sizes.map((size, index) => (
+                            <div
+                              key={size.id}
+                              className="grid grid-cols-[1fr_84px_26px] items-center gap-1.5"
+                            >
+                              <input
+                                type="text"
+                                value={size.label}
+                                onChange={(e) =>
+                                  updateSize(item, index, { label: e.target.value })
+                                }
+                                placeholder="ex: 25 × 18 cm"
+                                className="rounded-lg border border-[#DFD2C4] px-2 py-1.5 text-xs"
+                              />
+                              <input
+                                type="number"
+                                min="1"
+                                value={size.priceTnd}
+                                onChange={(e) =>
+                                  updateSize(item, index, {
+                                    priceTnd: Math.max(1, Number(e.target.value) || 1),
+                                  })
+                                }
+                                aria-label={`Prix de la taille ${index + 1}`}
+                                className="rounded-lg border border-[#DFD2C4] px-2 py-1.5 text-xs font-bold text-[#B85032]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeSize(item, index)}
+                                aria-label="Supprimer cette taille"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[#9B877A]">
+                          Aucune taille : le prix de base s&apos;applique.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -544,11 +657,10 @@ export function AtelierEditorModal({
           ) : (
             <div className="space-y-6">
               <div className="rounded-2xl border border-[#E2C8B8] bg-[#FFF8F3] p-4 text-xs leading-relaxed text-[#6B4E42]">
-                <strong>Note technique :</strong> Ce site étant hébergé statiquement sur GitHub Pages,
-                le journal ci-dessous enregistre les visiteurs ayant saisi leur nom complet et les
-                commandes passées depuis ce navigateur. Pour centraliser les visites de tous les
-                téléphones à distance, vous pouvez connecter un formulaire gratuit (ex. Formspree ou
-                Google Sheets).
+                <strong>Note :</strong> le journal ci-dessous enregistre les visiteurs ayant saisi
+                leur nom complet et les commandes passées depuis ce navigateur. Pour recevoir les
+                visites et les commandes de tous les téléphones, il suffit de connecter un
+                formulaire gratuit (Formspree ou Google Sheets) — demandez-le si besoin.
               </div>
 
               {/* Visitors list */}

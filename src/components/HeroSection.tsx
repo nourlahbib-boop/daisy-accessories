@@ -24,8 +24,9 @@ export function HeroSection({ onOpenCart }: HeroSectionProps) {
 
           <p className="mt-4 max-w-xl text-base leading-relaxed text-[#5E5049]">
             Bienvenue chez <strong>{STORE_CONFIG.brandName}</strong> par{' '}
-            <strong>{STORE_CONFIG.founder}</strong> : des couffins tressés, des sacs en crochet
-            fleuris, des pochettes traditionnelles et de jolis accessoires modernes créés avec passion.
+            <strong>{STORE_CONFIG.founder}</strong> : des couffins tressés main en trois tailles,
+            des sacs en crochet fleuris, des sebhas et machmoums en ambre, des portes-clés et de
+            jolis accessoires créés avec passion.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">

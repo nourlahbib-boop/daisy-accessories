@@ -9,10 +9,12 @@ export const STORE_CONFIG = {
   subtitle: 'Par Besma Jerbi • Fait Main en Tunisie',
   tagline:
     'Sacs traditionnels, créations en crochet fleuri & accessoires modernes faits main avec douceur.',
-  /** Remplacez par votre vrai numéro WhatsApp (format international sans +) */
-  whatsappNumber: '21600000000',
-  instagramHandle: '@daisy.accessories.tn',
-  instagramUrl: 'https://instagram.com/',
+  /** Numéro WhatsApp au format international sans + (Tunisie : 216 + numéro) */
+  whatsappNumber: '21624616154',
+  whatsappDisplay: '+216 24 616 154',
+  instagramHandle: '@by_daisy08',
+  instagramUrl: 'https://www.instagram.com/by_daisy08',
+  facebookUrl: 'https://www.facebook.com/share/1DtRwjDa5d/',
   email: 'contact@daisy-accessories.example',
   city: 'Tunisie • Livraison partout',
   currency: 'DT',
