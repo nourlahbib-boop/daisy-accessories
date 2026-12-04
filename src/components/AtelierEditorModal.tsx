@@ -20,6 +20,8 @@ import {
   type VisitorEntry,
 } from '../data/products';
 import { STORE_CONFIG } from '../data/storeConfig';
+import { uploadProductPhoto } from '../lib/catalogApi';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { fileToOptimizedDataUrl } from '../lib/image';
 
 interface AtelierEditorModalProps {
@@ -127,14 +129,21 @@ export function AtelierEditorModal({
     setNotice('');
     setUploadingId(targetId);
     try {
-      const dataUrl = await fileToOptimizedDataUrl(file);
+      let image = await fileToOptimizedDataUrl(file);
+      if (isSupabaseConfigured) {
+        image = await uploadProductPhoto(image);
+      }
       if (targetId === 'new') {
-        setNewImage(dataUrl);
+        setNewImage(image);
       } else {
         const current = products.find((p) => p.id === targetId);
-        if (current) onUpdateProduct({ ...current, image: dataUrl });
+        if (current) onUpdateProduct({ ...current, image });
       }
-      setNotice('Photo enregistrée. Elle est visible immédiatement dans la boutique.');
+      setNotice(
+        isSupabaseConfigured
+          ? 'Photo envoyée en ligne : elle est visible par toutes vos clientes.'
+          : 'Photo enregistrée. Elle est visible immédiatement dans la boutique.',
+      );
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : "Impossible d'utiliser cette photo.");
     } finally {
@@ -621,8 +630,9 @@ export function AtelierEditorModal({
                   <span>Sauvegarde de votre catalogue</span>
                 </div>
                 <p className="text-xs leading-relaxed text-[#6B5A50]">
-                  Vos articles et vos photos sont enregistrés dans ce navigateur. Téléchargez une
-                  sauvegarde pour ne rien perdre, ou importez-la sur un autre téléphone / ordinateur.
+                  {isSupabaseConfigured
+                    ? 'Vos articles et photos sont enregistrés en ligne : ils sont visibles par toutes vos clientes, sur tous les téléphones. Téléchargez aussi une sauvegarde de sécurité.'
+                    : 'Vos articles et vos photos sont enregistrés dans ce navigateur. Téléchargez une sauvegarde pour ne rien perdre, ou importez-la sur un autre téléphone / ordinateur.'}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
@@ -657,10 +667,20 @@ export function AtelierEditorModal({
           ) : (
             <div className="space-y-6">
               <div className="rounded-2xl border border-[#E2C8B8] bg-[#FFF8F3] p-4 text-xs leading-relaxed text-[#6B4E42]">
-                <strong>Note :</strong> le journal ci-dessous enregistre les visiteurs ayant saisi
-                leur nom complet et les commandes passées depuis ce navigateur. Pour recevoir les
-                visites et les commandes de tous les téléphones, il suffit de connecter un
-                formulaire gratuit (Formspree ou Google Sheets) — demandez-le si besoin.
+                {isSupabaseConfigured ? (
+                  <>
+                    <strong>En ligne :</strong> les visiteurs et les commandes sont enregistrés
+                    dans la base de données de la boutique, visibles uniquement par vous.
+                  </>
+                ) : (
+                  <>
+                    <strong>Note :</strong> le journal ci-dessous enregistre les visiteurs ayant
+                    saisi leur nom complet et les commandes passées depuis ce navigateur. Pour
+                    recevoir les visites et les commandes de tous les téléphones, il suffit de
+                    connecter un formulaire gratuit (Formspree ou Google Sheets) — demandez-le si
+                    besoin.
+                  </>
+                )}
               </div>
 
               {/* Visitors list */}

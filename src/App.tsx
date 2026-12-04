@@ -3,6 +3,7 @@ import { AboutAndFooter } from './components/AboutAndFooter';
 import { AtelierEditorModal } from './components/AtelierEditorModal';
 import { CatalogSection } from './components/CatalogSection';
 import { EditorGateModal } from './components/EditorGateModal';
+import { EditorLoginModal } from './components/EditorLoginModal';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { PanierDrawer, type CartItem } from './components/PanierDrawer';
@@ -16,7 +17,18 @@ import {
   type ProductSize,
   type VisitorEntry,
 } from './data/products';
+import {
+  hasEditorSession,
+  loadRemoteOrders,
+  loadRemoteProducts,
+  loadRemoteVisitors,
+  saveRemoteCatalog,
+  saveRemoteOrder,
+  saveRemoteVisitor,
+  signOutEditor,
+} from './lib/catalogApi';
 import { grantEditorAccess, hasEditorAccess, revokeEditorAccess } from './lib/editorAccess';
+import { isSupabaseConfigured } from './lib/supabase';
 
 const STORAGE_KEYS = {
   products: 'daisy_products_v1',
@@ -70,7 +82,10 @@ export function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isGateOpen, setIsGateOpen] = useState(false);
-  const [editorUnlocked, setEditorUnlocked] = useState(() => hasEditorAccess());
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [editorUnlocked, setEditorUnlocked] = useState(() =>
+    isSupabaseConfigured ? false : hasEditorAccess(),
+  );
   const [storageError, setStorageError] = useState('');
 
   useEffect(() => {
@@ -85,7 +100,22 @@ export function App() {
     localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
   }, [orders]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    void (async () => {
+      const [sessionOk, remote] = await Promise.all([hasEditorSession(), loadRemoteProducts()]);
+      if (cancelled) return;
+      if (sessionOk) setEditorUnlocked(true);
+      if (remote && remote.length > 0) setProducts(remote);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const persistTimer = useRef<number | null>(null);
+  const remoteTimer = useRef<number | null>(null);
 
   const commitProducts = (next: ProductItem[]) => {
     setProducts(next);
@@ -102,21 +132,50 @@ export function App() {
         );
       }
     }, 400);
+
+    if (isSupabaseConfigured && editorUnlocked) {
+      if (remoteTimer.current !== null) {
+        window.clearTimeout(remoteTimer.current);
+      }
+      remoteTimer.current = window.setTimeout(() => {
+        void saveRemoteCatalog(next).then((ok) => {
+          if (!ok) {
+            setStorageError(
+              "L'enregistrement en ligne a échoué. Vérifiez votre connexion internet, puis modifiez à nouveau l'article.",
+            );
+          }
+        });
+      }, 700);
+    }
+  };
+
+  const refreshRemoteData = async () => {
+    const remote = await loadRemoteProducts();
+    if (remote && remote.length > 0) {
+      setProducts(remote);
+    } else {
+      await saveRemoteCatalog(products);
+    }
+    const [remoteOrders, remoteVisitors] = await Promise.all([
+      loadRemoteOrders(),
+      loadRemoteVisitors(),
+    ]);
+    if (remoteOrders.length > 0) setOrders(remoteOrders);
+    if (remoteVisitors.length > 0) setVisitors(remoteVisitors);
   };
 
   const handleRegisterVisitor = (fullName: string) => {
     localStorage.setItem(STORAGE_KEYS.visitorSession, fullName);
     setVisitorName(fullName);
     setShowWelcome(false);
-    setVisitors((prev) => [
-      {
-        id: `vis-${Date.now()}`,
-        fullName,
-        visitedAt: new Date().toLocaleString('fr-FR'),
-        source: 'bienvenue',
-      },
-      ...prev,
-    ]);
+    const entry: VisitorEntry = {
+      id: `vis-${Date.now()}`,
+      fullName,
+      visitedAt: new Date().toLocaleString('fr-FR'),
+      source: 'bienvenue',
+    };
+    setVisitors((prev) => [entry, ...prev]);
+    void saveRemoteVisitor(entry);
   };
 
   const handleAddToCart = (product: ProductItem, size?: ProductSize) => {
@@ -167,6 +226,7 @@ export function App() {
       },
       ...prev,
     ]);
+    void saveRemoteOrder(order, cart);
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -176,6 +236,16 @@ export function App() {
   );
 
   const handleOpenEditor = () => {
+    if (isSupabaseConfigured) {
+      if (editorUnlocked) {
+        setIsEditorOpen(true);
+        void refreshRemoteData();
+      } else {
+        setIsLoginOpen(true);
+      }
+      return;
+    }
+
     if (editorUnlocked || hasEditorAccess()) {
       setEditorUnlocked(true);
       setIsEditorOpen(true);
@@ -191,8 +261,19 @@ export function App() {
     setIsEditorOpen(true);
   };
 
+  const handleLoggedIn = () => {
+    setEditorUnlocked(true);
+    setIsLoginOpen(false);
+    setIsEditorOpen(true);
+    void refreshRemoteData();
+  };
+
   const handleLockEditor = () => {
-    revokeEditorAccess();
+    if (isSupabaseConfigured) {
+      void signOutEditor();
+    } else {
+      revokeEditorAccess();
+    }
     setEditorUnlocked(false);
     setIsEditorOpen(false);
   };
@@ -250,11 +331,21 @@ export function App() {
         onImportProducts={(imported) => commitProducts(imported)}
       />
 
-      <EditorGateModal
-        isOpen={isGateOpen}
-        onClose={() => setIsGateOpen(false)}
-        onUnlocked={handleUnlocked}
-      />
+      {!isSupabaseConfigured && (
+        <EditorGateModal
+          isOpen={isGateOpen}
+          onClose={() => setIsGateOpen(false)}
+          onUnlocked={handleUnlocked}
+        />
+      )}
+
+      {isSupabaseConfigured && (
+        <EditorLoginModal
+          isOpen={isLoginOpen}
+          onClose={() => setIsLoginOpen(false)}
+          onLoggedIn={handleLoggedIn}
+        />
+      )}
 
       {storageError && (
         <div className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 shadow-lg">
