@@ -1,32 +1,48 @@
-# React + TypeScript + Vite
+# DAISY ACCESSORIES — par Besma Jerbi
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Boutique en ligne (React + Vite + Tailwind CSS) des sacs traditionnels, créations en crochet
+et accessoires faits main. Site statique publié sur GitHub Pages :
+**https://nourlahbib-boop.github.io/daisy-accessories/**
 
-Currently, two official plugins are available:
+## Espace Créatrice (Mode Éditeur)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Le bouton **Espace Besma** (en haut à droite) ouvre une demande de code. Une fois le code saisi :
 
-## React Compiler
+- modifier la photo, le nom, la catégorie, le prix (DT), la description et le stock de chaque article ;
+- ajouter ou supprimer des articles ;
+- télécharger / importer une sauvegarde `.json` du catalogue ;
+- consulter les visiteurs et l'historique des commandes enregistrés dans ce navigateur ;
+- bouton **Verrouiller** pour fermer l'accès.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Changer le code d'accès
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm run hash-pin -- "nouveau-code"
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Copiez le condensat obtenu dans `STORE_CONFIG.editorPinHash` (`src/data/storeConfig.ts`).
+Le code lui-même n'est jamais stocké dans le dépôt.
+
+> ⚠️ Ce verrou est une protection d'usage, pas une sécurité forte : le site est statique et public.
+> Ne mettez jamais de données sensibles (clients, mots de passe) dans le code du site.
+
+## Limite actuelle (important)
+
+Le catalogue modifié, les photos importées, les visiteurs et les commandes sont enregistrés dans le
+**navigateur de la personne qui les saisit** (`localStorage`). Les modifications de Besma ne sont donc
+pas visibles par les visiteurs d'autres appareils, et les visites ne remontent pas chez elle.
+
+Pour un catalogue partagé et un vrai suivi des commandes, il faut brancher un petit backend
+(Supabase, Formspree, Google Sheets…).
+
+## Développement
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run lint
+```
+
+Le déploiement est automatique : chaque `git push` sur `main` reconstruit le site via
+GitHub Actions (`.github/workflows/deploy.yml`).

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AboutAndFooter } from './components/AboutAndFooter';
 import { AtelierEditorModal } from './components/AtelierEditorModal';
 import { CatalogSection } from './components/CatalogSection';
+import { EditorGateModal } from './components/EditorGateModal';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { PanierDrawer, type CartItem } from './components/PanierDrawer';
@@ -12,6 +13,7 @@ import {
   type ProductItem,
   type VisitorEntry,
 } from './data/products';
+import { grantEditorAccess, hasEditorAccess, revokeEditorAccess } from './lib/editorAccess';
 
 const STORAGE_KEYS = {
   products: 'daisy_products_v1',
@@ -49,10 +51,9 @@ export function App() {
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
-  }, [products]);
+  const [isGateOpen, setIsGateOpen] = useState(false);
+  const [editorUnlocked, setEditorUnlocked] = useState(() => hasEditorAccess());
+  const [storageError, setStorageError] = useState('');
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(cart));
@@ -65,6 +66,25 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
   }, [orders]);
+
+  const persistTimer = useRef<number | null>(null);
+
+  const commitProducts = (next: ProductItem[]) => {
+    setProducts(next);
+    if (persistTimer.current !== null) {
+      window.clearTimeout(persistTimer.current);
+    }
+    persistTimer.current = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(next));
+        setStorageError('');
+      } catch {
+        setStorageError(
+          "Mémoire du navigateur pleine : la dernière modification n'a pas pu être enregistrée. Utilisez une photo plus légère, ou téléchargez une sauvegarde depuis l'Espace Créatrice.",
+        );
+      }
+    }, 400);
+  };
 
   const handleRegisterVisitor = (fullName: string) => {
     localStorage.setItem(STORAGE_KEYS.visitorSession, fullName);
@@ -128,6 +148,28 @@ export function App() {
     0,
   );
 
+  const handleOpenEditor = () => {
+    if (editorUnlocked || hasEditorAccess()) {
+      setEditorUnlocked(true);
+      setIsEditorOpen(true);
+      return;
+    }
+    setIsGateOpen(true);
+  };
+
+  const handleUnlocked = (remember: boolean) => {
+    grantEditorAccess(remember);
+    setEditorUnlocked(true);
+    setIsGateOpen(false);
+    setIsEditorOpen(true);
+  };
+
+  const handleLockEditor = () => {
+    revokeEditorAccess();
+    setEditorUnlocked(false);
+    setIsEditorOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF6F0] text-[#241E1C]">
       <Navbar
@@ -135,13 +177,13 @@ export function App() {
         cartTotalTnd={cartTotalTnd}
         visitorName={visitorName}
         onOpenCart={() => setIsCartOpen(true)}
-        onOpenEditor={() => setIsEditorOpen(true)}
+        onOpenEditor={handleOpenEditor}
       />
 
       <main>
         <HeroSection onOpenCart={() => setIsCartOpen(true)} />
         <CatalogSection products={products} onAddToCart={handleAddToCart} />
-        <AboutAndFooter onOpenEditor={() => setIsEditorOpen(true)} />
+        <AboutAndFooter onOpenEditor={handleOpenEditor} />
       </main>
 
       {showWelcome && (
@@ -167,17 +209,38 @@ export function App() {
         visitors={visitors}
         orders={orders}
         onClose={() => setIsEditorOpen(false)}
+        onLock={handleLockEditor}
         onUpdateProduct={(updated) =>
-          setProducts((prev) =>
-            prev.map((item) => (item.id === updated.id ? updated : item)),
+          commitProducts(
+            products.map((item) => (item.id === updated.id ? updated : item)),
           )
         }
-        onAddProduct={(created) => setProducts((prev) => [created, ...prev])}
+        onAddProduct={(created) => commitProducts([created, ...products])}
         onDeleteProduct={(id) =>
-          setProducts((prev) => prev.filter((item) => item.id !== id))
+          commitProducts(products.filter((item) => item.id !== id))
         }
-        onResetCatalog={() => setProducts(INITIAL_PRODUCTS)}
+        onResetCatalog={() => commitProducts(INITIAL_PRODUCTS)}
+        onImportProducts={(imported) => commitProducts(imported)}
       />
+
+      <EditorGateModal
+        isOpen={isGateOpen}
+        onClose={() => setIsGateOpen(false)}
+        onUnlocked={handleUnlocked}
+      />
+
+      {storageError && (
+        <div className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 shadow-lg">
+          {storageError}
+          <button
+            type="button"
+            onClick={() => setStorageError('')}
+            className="ml-3 font-bold underline"
+          >
+            Fermer
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Edit3, ShoppingBag } from 'lucide-react';
+import { Lock, ShoppingBag } from 'lucide-react';
 import { STORE_CONFIG } from '../data/storeConfig';
 
 interface NavbarProps {
@@ -65,10 +65,11 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenEditor}
+            title="Espace réservé à la créatrice"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#D8C9BA] bg-white px-3 py-2 text-xs font-semibold text-[#4A3B34] transition hover:border-[#B85032] hover:text-[#B85032]"
           >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Mode Éditeur</span>
+            <Lock className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Espace Besma</span>
           </button>
 
           <button

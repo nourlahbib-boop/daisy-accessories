@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { PackagePlus, RotateCcw, Users, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Download,
+  ImagePlus,
+  Lock,
+  PackagePlus,
+  RotateCcw,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   CATEGORIES,
   type OrderRecord,
@@ -8,6 +17,7 @@ import {
   type VisitorEntry,
 } from '../data/products';
 import { STORE_CONFIG } from '../data/storeConfig';
+import { fileToOptimizedDataUrl } from '../lib/image';
 
 interface AtelierEditorModalProps {
   isOpen: boolean;
@@ -15,10 +25,12 @@ interface AtelierEditorModalProps {
   visitors: VisitorEntry[];
   orders: OrderRecord[];
   onClose: () => void;
+  onLock: () => void;
   onUpdateProduct: (updated: ProductItem) => void;
   onAddProduct: (created: ProductItem) => void;
   onDeleteProduct: (id: string) => void;
   onResetCatalog: () => void;
+  onImportProducts: (products: ProductItem[]) => void;
 }
 
 const IMAGE_PRESETS = [
@@ -34,10 +46,12 @@ export function AtelierEditorModal({
   visitors,
   orders,
   onClose,
+  onLock,
   onUpdateProduct,
   onAddProduct,
   onDeleteProduct,
   onResetCatalog,
+  onImportProducts,
 }: AtelierEditorModalProps) {
   const [tab, setTab] = useState<'articles' | 'visiteurs'>('articles');
   const [newName, setNewName] = useState('');
@@ -46,6 +60,10 @@ export function AtelierEditorModal({
   const [newBadge, setNewBadge] = useState('Nouveau 🌸');
   const [newDesc, setNewDesc] = useState('');
   const [newImage, setNewImage] = useState(IMAGE_PRESETS[1].value);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const [notice, setNotice] = useState('');
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
@@ -64,6 +82,80 @@ export function AtelierEditorModal({
     });
     setNewName('');
     setNewDesc('');
+    setNewImage(IMAGE_PRESETS[1].value);
+  };
+
+  const handlePhotoUpload = async (file: File | undefined, targetId: string) => {
+    if (!file) return;
+    setPhotoError('');
+    setNotice('');
+    setUploadingId(targetId);
+    try {
+      const dataUrl = await fileToOptimizedDataUrl(file);
+      if (targetId === 'new') {
+        setNewImage(dataUrl);
+      } else {
+        const current = products.find((p) => p.id === targetId);
+        if (current) onUpdateProduct({ ...current, image: dataUrl });
+      }
+      setNotice('Photo enregistrée. Elle est visible immédiatement dans la boutique.');
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Impossible d'utiliser cette photo.");
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const handleExport = () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      products,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `daisy-catalogue-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setPhotoError('');
+    setNotice('Sauvegarde téléchargée : gardez ce fichier pour retrouver vos articles.');
+  };
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoError('');
+    setNotice('');
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw) as { products?: ProductItem[] } | ProductItem[];
+      const list = Array.isArray(parsed) ? parsed : parsed.products;
+      if (!Array.isArray(list) || list.length === 0) {
+        throw new Error('Ce fichier ne contient aucun article.');
+      }
+      const cleaned = list
+        .filter((p) => p && typeof p.name === 'string' && typeof p.priceTnd === 'number')
+        .map((p, index) => ({
+          ...p,
+          id: p.id || `prod-import-${Date.now()}-${index}`,
+          category: CATEGORIES.includes(p.category) ? p.category : CATEGORIES[0],
+          image: p.image || IMAGE_PRESETS[0].value,
+          inStock: p.inStock !== false,
+          description: p.description || '',
+        }));
+      if (cleaned.length === 0) throw new Error('Aucun article valide dans ce fichier.');
+      onImportProducts(cleaned);
+      setNotice(`${cleaned.length} article(s) importé(s) dans la boutique.`);
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error ? err.message : 'Fichier illisible. Utilisez un export .json.',
+      );
+    }
   };
 
   return (
@@ -76,7 +168,7 @@ export function AtelierEditorModal({
               Mode Éditeur — Atelier de {STORE_CONFIG.founder}
             </h2>
             <p className="text-xs text-[#6B5A50]">
-              Modifiez vos articles, prix et descriptions en direct ou consultez les visiteurs.
+              Modifiez photos, noms, prix et descriptions en direct, ou consultez les visiteurs.
             </p>
           </div>
 
@@ -105,6 +197,16 @@ export function AtelierEditorModal({
 
             <button
               type="button"
+              onClick={onLock}
+              title="Verrouiller l'espace créatrice"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8CA] px-3 py-2 text-xs font-semibold text-[#4A3B34] hover:border-[#B85032] hover:text-[#B85032]"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Verrouiller</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onClose}
               aria-label="Fermer l'éditeur"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5D8CA] text-[#4A3B34] hover:bg-[#FAF6F0]"
@@ -118,6 +220,17 @@ export function AtelierEditorModal({
         <div className="flex-1 overflow-y-auto p-6">
           {tab === 'articles' ? (
             <div className="space-y-6">
+              {notice && (
+                <p className="rounded-xl border border-[#CBDCC0] bg-[#F3F8EE] px-4 py-2.5 text-xs font-medium text-[#4F6B3E]">
+                  ✓ {notice}
+                </p>
+              )}
+              {photoError && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+                  {photoError}
+                </p>
+              )}
+
               {/* Add New Product Form */}
               <form
                 onSubmit={handleAdd}
@@ -165,17 +278,40 @@ export function AtelierEditorModal({
                     placeholder="Badge (ex: Nouveau 🌸)"
                     className="rounded-xl border border-[#DFD2C4] px-3 py-2 text-sm focus:border-[#B85032] focus:outline-none"
                   />
-                  <select
-                    value={newImage}
-                    onChange={(e) => setNewImage(e.target.value)}
-                    className="rounded-xl border border-[#DFD2C4] px-3 py-2 text-sm focus:border-[#B85032] focus:outline-none"
-                  >
-                    {IMAGE_PRESETS.map((p) => (
-                      <option key={p.label} value={p.value}>
-                        Photo : {p.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#DFD2C4] bg-[#FAF6F0] px-2 py-1.5">
+                    <img
+                      src={newImage}
+                      alt="Aperçu de la photo"
+                      className="h-10 w-10 shrink-0 rounded-lg border border-[#E5D8CA] object-cover"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B85032] ring-1 ring-[#DFD2C4] hover:ring-[#B85032]">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>{uploadingId === 'new' ? 'Chargement…' : 'Ma photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          void handlePhotoUpload(e.target.files?.[0], 'new');
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <select
+                      value={IMAGE_PRESETS.some((p) => p.value === newImage) ? newImage : ''}
+                      onChange={(e) => {
+                        if (e.target.value) setNewImage(e.target.value);
+                      }}
+                      className="min-w-0 flex-1 rounded-lg border border-[#DFD2C4] bg-white px-2 py-1.5 text-xs focus:border-[#B85032] focus:outline-none"
+                    >
+                      <option value="">Modèles de photo…</option>
+                      {IMAGE_PRESETS.map((p) => (
+                        <option key={p.label} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <textarea
                   rows={2}
@@ -296,8 +432,113 @@ export function AtelierEditorModal({
                         className="mt-1 w-full rounded-lg border border-[#DFD2C4] px-2.5 py-1.5 text-xs text-[#4A3B34]"
                       />
                     </div>
+
+                    <div className="mt-2.5 grid gap-3 rounded-xl border border-[#F0E6DA] bg-[#FAF6F0]/60 p-3 sm:grid-cols-[96px_1fr]">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="h-24 w-24 rounded-xl border border-[#E5D8CA] bg-white object-cover"
+                      />
+                      <div>
+                        <label className="text-[10px] font-bold text-[#7D6A5E] uppercase">
+                          Photo de l&apos;article
+                        </label>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B85032] ring-1 ring-[#DFD2C4] hover:ring-[#B85032]">
+                            <ImagePlus className="h-3.5 w-3.5" />
+                            <span>
+                              {uploadingId === item.id ? 'Chargement…' : 'Changer la photo'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                void handlePhotoUpload(e.target.files?.[0], item.id);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          <select
+                            value={
+                              IMAGE_PRESETS.some((p) => p.value === item.image) ? item.image : ''
+                            }
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                onUpdateProduct({ ...item, image: e.target.value });
+                              }
+                            }}
+                            className="rounded-lg border border-[#DFD2C4] bg-white px-2 py-1.5 text-xs focus:border-[#B85032] focus:outline-none"
+                          >
+                            <option value="">Photos modèles…</option>
+                            {IMAGE_PRESETS.map((p) => (
+                              <option key={p.label} value={p.value}>
+                                {p.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <input
+                          key={item.image}
+                          type="url"
+                          defaultValue={item.image.startsWith('data:') ? '' : item.image}
+                          onBlur={(e) => {
+                            const value = e.target.value.trim();
+                            if (value && value !== item.image) {
+                              onUpdateProduct({ ...item, image: value });
+                            }
+                          }}
+                          placeholder="…ou coller un lien d'image (https://…)"
+                          className="mt-2 w-full rounded-lg border border-[#DFD2C4] bg-white px-2.5 py-1.5 text-xs text-[#4A3B34]"
+                        />
+                        <p className="mt-1 text-[10px] text-[#9B877A]">
+                          JPG, PNG ou WEBP depuis votre téléphone — la photo est allégée
+                          automatiquement.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Backup / restore */}
+              <div className="rounded-2xl border border-[#E5D8CA] bg-white p-5">
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider text-[#B85032] uppercase">
+                  <Download className="h-4 w-4" />
+                  <span>Sauvegarde de votre catalogue</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#6B5A50]">
+                  Vos articles et vos photos sont enregistrés dans ce navigateur. Téléchargez une
+                  sauvegarde pour ne rien perdre, ou importez-la sur un autre téléphone / ordinateur.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#B85032] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9D4026]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Télécharger ma sauvegarde
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D8C9BA] bg-white px-4 py-2 text-xs font-semibold text-[#4A3B34] hover:border-[#B85032] hover:text-[#B85032]"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Importer une sauvegarde
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleImportFile(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
               </div>
             </div>
           ) : (

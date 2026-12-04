@@ -1,4 +1,4 @@
-import { Edit3, ExternalLink, Heart, Mail, MapPin, MessageCircle } from 'lucide-react';
+import { ExternalLink, Heart, Lock, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { STORE_CONFIG } from '../data/storeConfig';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -111,8 +111,8 @@ export function AboutAndFooter({ onOpenEditor }: AboutAndFooterProps) {
                 onClick={onOpenEditor}
                 className="inline-flex items-center gap-2 rounded-full border border-[#D4C3B3] bg-white px-4 py-2 text-xs font-semibold text-[#4A3B34] hover:border-[#B85032] hover:text-[#B85032]"
               >
-                <Edit3 className="h-3.5 w-3.5" />
-                <span>Ouvrir le Mode Éditeur (Besma)</span>
+                <Lock className="h-3.5 w-3.5" />
+                <span>Espace Créatrice (accès par code)</span>
               </button>
               <p className="text-[11px] text-[#7D6A5E]">
                 © {CURRENT_YEAR} {STORE_CONFIG.brandName} — Par {STORE_CONFIG.founder}

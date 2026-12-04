@@ -18,4 +18,11 @@ export const STORE_CONFIG = {
   currency: 'DT',
   deliveryFeeTnd: 7,
   freeDeliveryThresholdTnd: 120,
+  /**
+   * Code d'accès à l'Espace Créatrice (Mode Éditeur).
+   * Seul le condensat SHA-256 est enregistré ici, jamais le code en clair.
+   * Code actuel : communiqué en privé à Besma Jerbi.
+   * Pour changer de code : npm run hash-pin -- "nouveau-code" puis collez le résultat ici.
+   */
+  editorPinHash: '3eca79ac45d07e08bea8e799232767d8c8337a5626df8a70d55fc93ef40ccba8',
 } as const;
