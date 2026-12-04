@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FAF6F0;
+    color: #241E1C;
+  }
+}
+
+/* Subtle traditional woven linen pattern */
+.bg-artisan-pattern {
+  background-color: #FAF6F0;
+  background-image:
+    radial-gradient(rgba(184, 80, 50, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(107, 123, 92, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
