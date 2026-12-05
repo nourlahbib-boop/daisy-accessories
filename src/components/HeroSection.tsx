@@ -64,45 +64,11 @@ export function HeroSection({ onOpenCart }: HeroSectionProps) {
 
         <div className="lg:col-span-6">
           <div className="relative overflow-hidden rounded-[2rem] border border-[#E5D8CA] bg-white p-3 shadow-lg">
-            <div className="relative">
-              <div className="grid h-[360px] grid-cols-5 gap-3 sm:h-[460px]">
-                <div className="col-span-3">
-                  <img
-                    src={`${import.meta.env.BASE_URL}images/sac-traditionnel.jpg`}
-                    alt="Couffin traditionnel tressé main par Besma Jerbi"
-                    className="h-full w-full rounded-[1.5rem] object-cover"
-                  />
-                </div>
-                <div className="col-span-2 grid grid-rows-2 gap-3">
-                  <img
-                    src={`${import.meta.env.BASE_URL}images/creation-clutch-bois.jpg`}
-                    alt="Pochette en crochet à monture en bois, création Besma Jerbi"
-                    className="h-full w-full rounded-2xl object-cover"
-                  />
-                  <img
-                    src={`${import.meta.env.BASE_URL}images/creation-pochette-doree.jpg`}
-                    alt="Pochettes brodées dorées, création Besma Jerbi"
-                    className="h-full w-full rounded-2xl object-cover"
-                  />
-                </div>
-              </div>
-
-              <div className="absolute right-4 bottom-4 left-4 rounded-2xl border border-white/60 bg-[#FAF6F0]/93 px-4 py-3 backdrop-blur-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-serif text-lg font-bold text-[#241E1C]">
-                      Collection Soleil &amp; Marguerites
-                    </p>
-                    <p className="text-xs text-[#6B5A50]">
-                      Prix doux en DT • Créations faites main by Besma Jerbi
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-[#F2D3C8] px-3 py-1 text-xs font-bold text-[#8E361E]">
-                    Fait Main 🌸
-                  </span>
-                </div>
-              </div>
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}images/hero-besma-jerbi.jpg`}
+              alt="Élégance artisanale signée Besma Jerbi : pochettes brodées dorées, sac en crochet à monture en bois et accessoires faits main"
+              className="w-full rounded-[1.5rem] object-contain"
+            />
           </div>
         </div>
       </div>
