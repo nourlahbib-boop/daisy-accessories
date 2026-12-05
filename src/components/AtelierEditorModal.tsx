@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Download,
   ImagePlus,
@@ -13,6 +13,7 @@ import {
 import {
   CATEGORIES,
   defaultCouffinSizes,
+  normalizeProducts,
   type OrderRecord,
   type ProductCategory,
   type ProductItem,
@@ -70,6 +71,20 @@ export function AtelierEditorModal({
   const [photoError, setPhotoError] = useState('');
   const [notice, setNotice] = useState('');
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  // Articles présents dans la sauvegarde locale de CE navigateur mais absents
+  // du catalogue en ligne (utile pour récupérer des ajouts jamais publiés).
+  const localOnlyCount = useMemo(() => {
+    if (!isOpen) return 0;
+    try {
+      const raw = localStorage.getItem('daisy_products_v1');
+      if (!raw) return 0;
+      const local = normalizeProducts(JSON.parse(raw));
+      return local.filter((p) => !products.some((x) => x.id === p.id)).length;
+    } catch {
+      return 0;
+    }
+  }, [isOpen, products]);
 
   if (!isOpen) return null;
 
@@ -170,6 +185,30 @@ export function AtelierEditorModal({
     URL.revokeObjectURL(url);
     setPhotoError('');
     setNotice('Sauvegarde téléchargée : gardez ce fichier pour retrouver vos articles.');
+  };
+
+  const handleRecoverLocal = () => {
+    setPhotoError('');
+    setNotice('');
+    try {
+      const raw = localStorage.getItem('daisy_products_v1');
+      if (!raw) {
+        setNotice('Aucune sauvegarde dans ce navigateur.');
+        return;
+      }
+      const local = normalizeProducts(JSON.parse(raw));
+      const missing = local.filter((p) => !products.some((x) => x.id === p.id));
+      if (missing.length === 0) {
+        setNotice('Aucun article supplémentaire à récupérer dans ce navigateur.');
+        return;
+      }
+      onImportProducts([...missing, ...products]);
+      setNotice(
+        `${missing.length} article(s) récupéré(s) depuis ce navigateur et publié(s) en ligne.`,
+      );
+    } catch {
+      setPhotoError('La sauvegarde locale de ce navigateur est illisible.');
+    }
   };
 
   const handleImportFile = async (file: File | undefined) => {
@@ -661,7 +700,23 @@ export function AtelierEditorModal({
                       e.target.value = '';
                     }}
                   />
+                  {localOnlyCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleRecoverLocal}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#B85032] bg-[#FFF3EE] px-4 py-2 text-xs font-semibold text-[#B85032] hover:bg-[#FBE3D9]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Récupérer {localOnlyCount} article(s) de ce navigateur
+                    </button>
+                  )}
                 </div>
+                {localOnlyCount > 0 && (
+                  <p className="mt-3 rounded-xl border border-[#E2C8B8] bg-[#FFF8F3] px-3 py-2 text-[11px] leading-relaxed text-[#6B4E42]">
+                    Des articles enregistrés dans ce navigateur ne sont pas encore en ligne.
+                    Cliquez sur le bouton pour les publier sans toucher aux articles déjà en ligne.
+                  </p>
+                )}
               </div>
             </div>
           ) : (
