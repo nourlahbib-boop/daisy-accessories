@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/daisy-accessories/' : '/',
+  // Build en chemins relatifs : le site fonctionne aussi bien à la racine
+  // (daisyaccessories.pages.dev) que dans un sous-dossier (GitHub Pages).
+  base: command === 'build' ? './' : '/',
   plugins: [react(), tailwindcss()],
 }))
