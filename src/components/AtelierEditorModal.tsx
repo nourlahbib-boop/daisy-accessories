@@ -94,7 +94,7 @@ export function AtelierEditorModal({
     onAddProduct({
       id: `prod-${Date.now()}`,
       name: newName.trim(),
-      category: newCat,
+      category: newCat.trim() || CATEGORIES[0],
       priceTnd: Math.max(1, Number(newPrice) || 1),
       badge: newBadge.trim() || undefined,
       description: newDesc.trim() || 'Création artisanale faite main par Besma Jerbi.',
@@ -227,7 +227,10 @@ export function AtelierEditorModal({
         .map((p, index) => ({
           ...p,
           id: p.id || `prod-import-${Date.now()}-${index}`,
-          category: CATEGORIES.includes(p.category) ? p.category : CATEGORIES[0],
+          category:
+            typeof p.category === 'string' && p.category.trim()
+              ? p.category.trim()
+              : CATEGORIES[0],
           image: p.image || IMAGE_PRESETS[0].value,
           inStock: p.inStock !== false,
           description: p.description || '',
@@ -302,6 +305,11 @@ export function AtelierEditorModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6">
+          <datalist id="daisy-categories">
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
           {tab === 'articles' ? (
             <div className="space-y-6">
               {notice && (
@@ -333,17 +341,15 @@ export function AtelierEditorModal({
                     placeholder="Nom du sac / accessoire *"
                     className="rounded-xl border border-[#DFD2C4] px-3 py-2 text-sm focus:border-[#B85032] focus:outline-none"
                   />
-                  <select
+                  <input
+                    type="text"
+                    required
+                    list="daisy-categories"
                     value={newCat}
-                    onChange={(e) => setNewCat(e.target.value as ProductCategory)}
+                    onChange={(e) => setNewCat(e.target.value)}
+                    placeholder="Catégorie (libre) *"
                     className="rounded-xl border border-[#DFD2C4] px-3 py-2 text-sm focus:border-[#B85032] focus:outline-none"
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <input
                     type="number"
                     min="1"
@@ -463,22 +469,18 @@ export function AtelierEditorModal({
                         <label className="text-[10px] font-bold text-[#7D6A5E] uppercase">
                           Catégorie
                         </label>
-                        <select
+                        <input
+                          type="text"
+                          list="daisy-categories"
                           value={item.category}
                           onChange={(e) =>
                             onUpdateProduct({
                               ...item,
-                              category: e.target.value as ProductCategory,
+                              category: e.target.value,
                             })
                           }
                           className="mt-1 w-full rounded-lg border border-[#DFD2C4] px-2.5 py-1.5 text-sm"
-                        >
-                          {CATEGORIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </div>
                       <div className="sm:col-span-2">
                         <label className="text-[10px] font-bold text-[#7D6A5E] uppercase">
@@ -670,8 +672,8 @@ export function AtelierEditorModal({
                 </div>
                 <p className="text-xs leading-relaxed text-[#6B5A50]">
                   {isSupabaseConfigured
-                    ? 'Vos articles et photos sont enregistrés en ligne : ils sont visibles par toutes vos clientes, sur tous les téléphones. Téléchargez aussi une sauvegarde de sécurité.'
-                    : 'Vos articles et vos photos sont enregistrés dans ce navigateur. Téléchargez une sauvegarde pour ne rien perdre, ou importez-la sur un autre téléphone / ordinateur.'}
+                    ? 'Chaque modification est enregistrée automatiquement en ligne : vos articles et photos sont visibles par toutes vos clientes, sur tous les téléphones. Téléchargez aussi une sauvegarde de sécurité.'
+                    : 'Chaque modification est enregistrée dans ce navigateur. Téléchargez une sauvegarde pour ne rien perdre, ou importez-la sur un autre téléphone / ordinateur.'}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button

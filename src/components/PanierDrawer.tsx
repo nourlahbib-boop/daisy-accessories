@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, MapPin, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { OrderRecord, ProductItem } from '../data/products';
 import { STORE_CONFIG } from '../data/storeConfig';
+import { TUNISIA_GOVERNORATES } from '../data/tunisia';
 
 export interface CartItem {
   /** Identifiant unique de la ligne : article + taille choisie */
@@ -42,10 +43,7 @@ export function PanierDrawer({
   if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, entry) => sum + entry.unitPriceTnd * entry.quantity, 0);
-  const deliveryFee =
-    items.length === 0 || subtotal >= STORE_CONFIG.freeDeliveryThresholdTnd
-      ? 0
-      : STORE_CONFIG.deliveryFeeTnd;
+  const deliveryFee = items.length === 0 ? 0 : STORE_CONFIG.deliveryFeeTnd;
   const total = subtotal + deliveryFee;
 
   const buildOrderText = () => {
@@ -58,7 +56,7 @@ export function PanierDrawer({
       `────────────────────────`,
       ...lines,
       `Sous-total : ${subtotal} ${STORE_CONFIG.currency}`,
-      `Livraison : ${deliveryFee === 0 ? 'Gratuite' : `${deliveryFee} ${STORE_CONFIG.currency}`}`,
+      `Livraison : ${deliveryFee} ${STORE_CONFIG.currency}`,
       `TOTAL À PAYER : ${total} ${STORE_CONFIG.currency}`,
       `────────────────────────`,
       `👤 Client(e) : ${fullName.trim()}`,
@@ -99,7 +97,8 @@ export function PanierDrawer({
   };
 
   const handleCopyForInstagram = async () => {
-    if (items.length === 0 || !fullName.trim() || !phone.trim() || !address.trim()) return;
+    if (items.length === 0 || !fullName.trim() || !phone.trim() || !city || !address.trim())
+      return;
     recordOrder();
     try {
       await navigator.clipboard.writeText(buildOrderText());
@@ -120,7 +119,7 @@ export function PanierDrawer({
             <div>
               <h2 className="font-serif text-2xl font-bold text-[#241E1C]">Mon Panier</h2>
               <p className="text-xs text-[#7D6A5E]">
-                Livraison gratuite dès {STORE_CONFIG.freeDeliveryThresholdTnd} {STORE_CONFIG.currency}
+                Livraison : {STORE_CONFIG.deliveryFeeTnd} {STORE_CONFIG.currency} partout en Tunisie
               </p>
             </div>
           </div>
@@ -219,7 +218,7 @@ export function PanierDrawer({
                 <div className="mt-1.5 flex justify-between text-[#6B5A50]">
                   <span>Frais de livraison</span>
                   <span>
-                    {deliveryFee === 0 ? 'Gratuite 🌸' : `${deliveryFee} ${STORE_CONFIG.currency}`}
+                    {deliveryFee} {STORE_CONFIG.currency}
                   </span>
                 </div>
                 <div className="mt-3 flex justify-between border-t border-[#F0E6DA] pt-3 font-serif text-xl font-bold text-[#241E1C]">
@@ -265,14 +264,19 @@ export function PanierDrawer({
                   />
                 </div>
 
-                <input
-                  type="text"
+                <select
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Ville / Gouvernorat (ex: Tunis, Sousse, Djerba) *"
                   className="w-full rounded-xl border border-[#DFD2C4] bg-[#FAF6F0]/60 px-3.5 py-2.5 text-sm focus:border-[#B85032] focus:outline-none"
-                />
+                >
+                  <option value="">Choisir le gouvernorat *</option>
+                  {TUNISIA_GOVERNORATES.map((gov) => (
+                    <option key={gov} value={gov}>
+                      {gov}
+                    </option>
+                  ))}
+                </select>
 
                 <input
                   type="text"

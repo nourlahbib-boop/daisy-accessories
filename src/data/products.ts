@@ -1,10 +1,4 @@
-export type ProductCategory =
-  | 'Couffins'
-  | 'Sacs en Crochet'
-  | 'Accessoires'
-  | 'Portes-clés'
-  | 'Sebha Ambre'
-  | 'Machmoum Ambre';
+export type ProductCategory = string;
 
 export interface ProductSize {
   id: string;
@@ -48,7 +42,7 @@ export interface OrderRecord {
   totalTnd: number;
 }
 
-export const CATEGORIES: readonly ProductCategory[] = [
+export const CATEGORIES: readonly string[] = [
   'Couffins',
   'Sacs en Crochet',
   'Accessoires',
@@ -181,10 +175,9 @@ const LEGACY_CATEGORIES: Record<string, ProductCategory> = {
 
 /** Garantit que le catalogue enregistré reste compatible avec les catégories actuelles. */
 export function normalizeProduct(product: ProductItem): ProductItem {
-  const legacy = LEGACY_CATEGORIES[product.category as string];
-  const category = CATEGORIES.includes(product.category)
-    ? product.category
-    : (legacy ?? 'Accessoires');
+  const raw = typeof product.category === 'string' ? product.category.trim() : '';
+  const legacy = LEGACY_CATEGORIES[raw];
+  const category = legacy ?? (raw || 'Accessoires');
   const sizes = Array.isArray(product.sizes)
     ? product.sizes
         .filter((size) => size && typeof size.label === 'string')

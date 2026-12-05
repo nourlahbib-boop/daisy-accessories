@@ -19,8 +19,8 @@ export const STORE_CONFIG = {
   email: '',
   city: 'Tunisie • Livraison partout',
   currency: 'DT',
-  deliveryFeeTnd: 7,
-  freeDeliveryThresholdTnd: 120,
+  deliveryFeeTnd: 8,
+  freeDeliveryThresholdTnd: 0,
   /**
    * Code d'accès à l'Espace Créatrice (Mode Éditeur).
    * Seul le condensat SHA-256 est enregistré ici, jamais le code en clair.

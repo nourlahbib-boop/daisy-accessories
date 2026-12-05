@@ -3,7 +3,6 @@ import { Eye, Plus, Search, Sparkles, X } from 'lucide-react';
 import {
   CATEGORIES,
   productMinPrice,
-  type ProductCategory,
   type ProductItem,
   type ProductSize,
 } from '../data/products';
@@ -15,10 +14,14 @@ interface CatalogSectionProps {
 }
 
 export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState<'Tous' | ProductCategory>('Tous');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Tous');
   const [search, setSearch] = useState('');
   const [detailProduct, setDetailProduct] = useState<ProductItem | null>(null);
   const [detailSizeId, setDetailSizeId] = useState<string | null>(null);
+
+  const categories = Array.from(
+    new Set([...CATEGORIES, ...products.map((p) => p.category).filter(Boolean)]),
+  );
 
   const openDetail = (product: ProductItem) => {
     setDetailProduct(product);
@@ -71,7 +74,7 @@ export function CatalogSection({ products, onAddToCart }: CatalogSectionProps) {
 
         {/* Category Filter Tabs */}
         <div className="mb-8 flex flex-wrap gap-2">
-          {(['Tous', ...CATEGORIES] as const).map((cat) => {
+          {['Tous', ...categories].map((cat) => {
             const active = selectedCategory === cat;
             return (
               <button
