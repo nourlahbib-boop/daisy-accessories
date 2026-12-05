@@ -16,8 +16,8 @@ couffins, sacs en crochet, accessoires, portes-clés, sebhas et machmoums en amb
 
 Le bouton **Espace Besma** (en haut à droite) ou **Espace Créatrice** (pied de page) ouvre l'atelier :
 
-- en mode partagé (Supabase) : connexion par **e-mail + mot de passe** ;
-- en mode local : **code d'accès** à 8 chiffres.
+- en mode partagé (Supabase) : **code d'accès** à 8 chiffres ;
+- en mode local : **code d'accès** à 8 chiffres également.
 
 Une fois déverrouillé, il est possible de :
 

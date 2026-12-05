@@ -54,7 +54,7 @@ Pour changer de projet : remplacer ces deux lignes puis republier.
 
 ## Ensuite, au quotidien
 
-- **Espace Besma** → e-mail + mot de passe → l'atelier s'ouvre (la session reste active).
+- **Espace Besma** → code d'accès → l'atelier s'ouvre (la session reste active).
 - Toute modification est enregistrée en ligne et visible immédiatement par les clientes.
 - Les photos sont envoyées dans le stockage Supabase.
 - Les commandes et les visiteurs sont enregistrés dans la base, visibles uniquement par Besma.

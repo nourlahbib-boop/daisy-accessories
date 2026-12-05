@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { STORE_CONFIG } from '../data/storeConfig';
-import { signInEditor } from '../lib/catalogApi';
+import { signInEditorCode } from '../lib/catalogApi';
 
 interface EditorLoginModalProps {
   isOpen: boolean;
@@ -10,8 +10,7 @@ interface EditorLoginModalProps {
 }
 
 export function EditorLoginModal({ isOpen, onClose, onLoggedIn }: EditorLoginModalProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [isChecking, setIsChecking] = useState(false);
 
@@ -19,18 +18,18 @@ export function EditorLoginModal({ isOpen, onClose, onLoggedIn }: EditorLoginMod
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password || isChecking) return;
+    if (code.length < 6 || isChecking) return;
 
     setIsChecking(true);
     setError('');
-    const message = await signInEditor(email.trim(), password);
+    const message = await signInEditorCode(code);
     setIsChecking(false);
 
     if (message) {
-      setError('E-mail ou mot de passe incorrect.');
+      setError('Code incorrect. Vérifiez et réessayez.');
       return;
     }
-    setPassword('');
+    setCode('');
     onLoggedIn();
   };
 
@@ -57,46 +56,29 @@ export function EditorLoginModal({ isOpen, onClose, onLoggedIn }: EditorLoginMod
           <p className="mt-1 text-center text-xs leading-relaxed text-[#6B5A50]">
             Accès réservé à {STORE_CONFIG.founder}.
             <br />
-            Connectez-vous une seule fois : vos modifications seront visibles par tout le monde.
+            Entrez votre code d&apos;accès : vos modifications seront visibles par tout le monde.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-3">
             <div>
               <label
-                htmlFor="editor-email"
+                htmlFor="editor-code"
                 className="mb-1.5 block text-[10px] font-bold tracking-wider text-[#7D6A5E] uppercase"
               >
-                E-mail
+                Code d&apos;accès
               </label>
               <input
-                id="editor-email"
-                type="email"
-                autoComplete="username"
+                id="editor-code"
+                type="password"
+                inputMode="numeric"
+                autoComplete="current-password"
                 autoFocus
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre@email.com"
-                className="w-full rounded-xl border border-[#DFD2C4] bg-white px-3.5 py-2.5 text-sm text-[#241E1C] focus:border-[#B85032] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="editor-password"
-                className="mb-1.5 block text-[10px] font-bold tracking-wider text-[#7D6A5E] uppercase"
-              >
-                Mot de passe
-              </label>
-              <input
-                id="editor-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                maxLength={12}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#DFD2C4] bg-white px-3.5 py-2.5 text-sm text-[#241E1C] focus:border-[#B85032] focus:outline-none"
+                className="w-full rounded-xl border border-[#DFD2C4] bg-white px-3.5 py-3 text-center text-xl tracking-[0.4em] text-[#241E1C] focus:border-[#B85032] focus:outline-none"
               />
             </div>
 
@@ -108,15 +90,15 @@ export function EditorLoginModal({ isOpen, onClose, onLoggedIn }: EditorLoginMod
 
             <button
               type="submit"
-              disabled={isChecking || !email.trim() || !password}
+              disabled={isChecking || code.length < 6}
               className="w-full rounded-full bg-[#B85032] py-3 text-sm font-semibold text-white transition hover:bg-[#9D4026] disabled:cursor-not-allowed disabled:bg-stone-300"
             >
-              {isChecking ? 'Connexion…' : 'Ouvrir mon atelier'}
+              {isChecking ? 'Vérification…' : 'Ouvrir mon atelier'}
             </button>
           </form>
 
           <p className="mt-4 text-center text-[10px] leading-relaxed text-[#9B877A]">
-            Les visiteurs n&apos;ont pas besoin de compte : seul l&apos;atelier est protégé.
+            Les visiteurs n&apos;ont pas besoin de code : seul l&apos;atelier est protégé.
           </p>
         </div>
       </div>

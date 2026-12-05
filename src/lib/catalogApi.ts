@@ -194,9 +194,15 @@ export async function loadRemoteVisitors(): Promise<VisitorEntry[]> {
   });
 }
 
-export async function signInEditor(email: string, password: string): Promise<string | null> {
+/** Adresse interne du compte créatrice (jamais utilisée pour recevoir des e-mails). */
+const EDITOR_EMAIL = 'atelier@daisy-accessories.app';
+
+export async function signInEditorCode(code: string): Promise<string | null> {
   if (!supabase) return 'Connexion en ligne non configurée.';
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email: EDITOR_EMAIL,
+    password: code,
+  });
   return error ? error.message : null;
 }
 
