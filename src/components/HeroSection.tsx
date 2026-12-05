@@ -65,39 +65,36 @@ export function HeroSection({ onOpenCart }: HeroSectionProps) {
         <div className="lg:col-span-6">
           <div className="relative overflow-hidden rounded-[2rem] border border-[#E5D8CA] bg-white p-3 shadow-lg">
             <div className="relative">
-              <img
-                src={`${import.meta.env.BASE_URL}images/sac-traditionnel.jpg`}
-                alt="Couffin traditionnel tressé main, création DAISY ACCESSORIES by Besma Jerbi"
-                className="h-[360px] w-full rounded-[1.5rem] object-cover sm:h-[460px]"
-              />
-
-              {/* Signature de la créatrice */}
-              <div className="absolute top-4 left-4 rounded-2xl border border-white/70 bg-[#FAF6F0]/95 px-4 py-2.5 shadow-md backdrop-blur-sm">
-                <span
-                  className="block text-[26px] leading-none text-[#8E361E]"
-                  style={{ fontFamily: "'Great Vibes', cursive" }}
-                >
-                  by Besma Jerbi
-                </span>
-                <span className="mt-1 block text-[9px] font-bold tracking-[0.24em] text-[#7D6A5E] uppercase">
-                  Créations faites main · Tunisie
-                </span>
+              <div className="grid h-[360px] grid-cols-5 gap-3 sm:h-[460px]">
+                <div className="col-span-3">
+                  <img
+                    src={`${import.meta.env.BASE_URL}images/sac-traditionnel.jpg`}
+                    alt="Couffin traditionnel tressé main par Besma Jerbi"
+                    className="h-full w-full rounded-[1.5rem] object-cover"
+                  />
+                </div>
+                <div className="col-span-2 grid grid-rows-2 gap-3">
+                  <img
+                    src={`${import.meta.env.BASE_URL}images/creation-clutch-bois.jpg`}
+                    alt="Pochette en crochet à monture en bois, création Besma Jerbi"
+                    className="h-full w-full rounded-2xl object-cover"
+                  />
+                  <img
+                    src={`${import.meta.env.BASE_URL}images/creation-pochette-doree.jpg`}
+                    alt="Pochettes brodées dorées, création Besma Jerbi"
+                    className="h-full w-full rounded-2xl object-cover"
+                  />
+                </div>
               </div>
-
-              <img
-                src={`${import.meta.env.BASE_URL}images/sac-crochet.jpg`}
-                alt="Sac en crochet marguerite fait main par Besma Jerbi"
-                className="absolute top-4 right-4 hidden h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-lg sm:block"
-              />
 
               <div className="absolute right-4 bottom-4 left-4 rounded-2xl border border-white/60 bg-[#FAF6F0]/93 px-4 py-3 backdrop-blur-sm">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="font-serif text-lg font-bold text-[#241E1C]">
-                      Collection Artisanale
+                      Collection Soleil &amp; Marguerites
                     </p>
                     <p className="text-xs text-[#6B5A50]">
-                      Couffins tressés main · Crochet · Ambre
+                      Prix doux en DT • Créations faites main by Besma Jerbi
                     </p>
                   </div>
                   <span className="rounded-full bg-[#F2D3C8] px-3 py-1 text-xs font-bold text-[#8E361E]">
