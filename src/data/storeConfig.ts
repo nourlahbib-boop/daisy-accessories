@@ -27,5 +27,5 @@ export const STORE_CONFIG = {
    * Code actuel : communiqué en privé à Besma Jerbi.
    * Pour changer de code : npm run hash-pin -- "nouveau-code" puis collez le résultat ici.
    */
-  editorPinHash: '3eca79ac45d07e08bea8e799232767d8c8337a5626df8a70d55fc93ef40ccba8',
+  editorPinHash: 'ea6034222666eb3748b75ea2083601ae38895ef74476188e9da4d28b7ff17e85',
 } as const;
