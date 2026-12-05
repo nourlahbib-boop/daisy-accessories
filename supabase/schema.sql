@@ -1,6 +1,12 @@
 -- ============================================================================
 --  DAISY ACCESSORIES — base de données du catalogue
 --  À exécuter une seule fois dans Supabase : Dashboard > SQL Editor > New query
+--
+--  Compte administrateur unique : 42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd
+--  (nour.lahbib@utctunisie.com — identifiant technique, pas un secret)
+--  Seul ce compte peut écrire le catalogue, envoyer des photos et lire les
+--  commandes / visiteurs. Si le compte change : Authentication > Users,
+--  copier le nouvel « User UID » et le remplacer partout ci-dessous.
 -- ============================================================================
 
 -- 1) Catalogue ---------------------------------------------------------------
@@ -26,14 +32,12 @@ create policy "catalogue lecture publique"
   to anon, authenticated
   using (true);
 
--- Écriture réservée à la créatrice connectée (les inscriptions publiques
--- doivent rester désactivées : Authentication > Providers > Email > Disable sign-ups)
 drop policy if exists "catalogue ecriture admin" on public.products;
 create policy "catalogue ecriture admin"
   on public.products for all
   to authenticated
-  using (true)
-  with check (true);
+  using (auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd')
+  with check (auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd');
 
 -- 2) Commandes ---------------------------------------------------------------
 create table if not exists public.orders (
@@ -61,7 +65,7 @@ drop policy if exists "commande lecture admin" on public.orders;
 create policy "commande lecture admin"
   on public.orders for select
   to authenticated
-  using (true);
+  using (auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd');
 
 -- 3) Visiteurs ---------------------------------------------------------------
 create table if not exists public.visitors (
@@ -84,7 +88,7 @@ drop policy if exists "visiteur lecture admin" on public.visitors;
 create policy "visiteur lecture admin"
   on public.visitors for select
   to authenticated
-  using (true);
+  using (auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd');
 
 -- 4) Droits d'accès à l'API --------------------------------------------------
 grant select on public.products to anon, authenticated;
@@ -111,17 +115,29 @@ drop policy if exists "photos ajout admin" on storage.objects;
 create policy "photos ajout admin"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'products');
+  with check (
+    bucket_id = 'products'
+    and auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd'
+  );
 
 drop policy if exists "photos mise a jour admin" on storage.objects;
 create policy "photos mise a jour admin"
   on storage.objects for update
   to authenticated
-  using (bucket_id = 'products')
-  with check (bucket_id = 'products');
+  using (
+    bucket_id = 'products'
+    and auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd'
+  )
+  with check (
+    bucket_id = 'products'
+    and auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd'
+  );
 
 drop policy if exists "photos suppression admin" on storage.objects;
 create policy "photos suppression admin"
   on storage.objects for delete
   to authenticated
-  using (bucket_id = 'products');
+  using (
+    bucket_id = 'products'
+    and auth.uid() = '42dbe2e3-094c-482d-bbe7-dc15b7c0a9dd'
+  );

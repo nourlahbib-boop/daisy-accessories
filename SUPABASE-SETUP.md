@@ -32,28 +32,25 @@ Tout est gratuit (offre Supabase Free). Comptez 10 minutes.
 2. **Authentication** → **Providers** → **Email** : désactivez **Enable sign ups**
    (personne d'autre ne doit pouvoir créer un compte).
 
-## 4. Récupérer les deux clés
+## 4. Les clés (déjà fait)
 
-**Project Settings** (roue dentée) → **API** :
+Le site est configuré dans [`.env.production`](.env.production) :
 
-- **Project URL** : `https://xxxxxxxx.supabase.co`
-- **anon / public key** : la longue clé qui commence par `eyJ...`
+- **Project URL** : `https://lgfrdyktzkmwnxxpejms.supabase.co`
+- **clé « publishable »** : commence par `sb_publishable_...`
 
-⚠️ Ne jamais utiliser ni partager la clé **`service_role`** (elle donne tous les droits).
+⚠️ **Ne jamais** utiliser la clé **`sb_secret_...`** (ou `service_role`) dans le site : elle donne
+tous les droits et serait visible par n'importe qui. La clé publique suffit.
 
-Envoyez-moi ces **deux valeurs** (elles sont publiques, protégées par les règles RLS) :
+Pour changer de projet : remplacer ces deux lignes puis republier.
 
-```
-VITE_SUPABASE_URL=https://xxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJ...
-```
+## 5. Renforcer la sécurité (à faire une fois)
 
-## 5. Ce que je fais ensuite
-
-- Je renseigne les variables dans le déploiement.
-- Je publie la nouvelle version.
-- Je teste : catalogue visible, connexion de Besma, modification d'un prix depuis un appareil,
-  vérification depuis un autre appareil, envoi d'une photo.
+1. **Authentication → Sign In / Providers → Email** : désactivez **Allow new users to sign up**.
+2. **SQL Editor** → exécutez [`supabase/restrict-admin.sql`](supabase/restrict-admin.sql) :
+   cela réserve la modification du catalogue, l'envoi des photos et la lecture des commandes /
+   visiteurs au seul compte de Besma (identifiant `42dbe2e3-…`). Même si quelqu'un créait un
+   compte, il ne pourrait rien modifier ni rien lire.
 
 ## Ensuite, au quotidien
 
@@ -64,5 +61,5 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 ## Sans Supabase
 
-Le site continue de fonctionner avec le catalogue local (dans le navigateur), comme aujourd'hui :
-c'est le mode de secours tant que les deux variables ne sont pas renseignées.
+Le site continue de fonctionner avec le catalogue local (dans le navigateur) : c'est le mode de
+secours si les deux variables ne sont pas renseignées.
